@@ -21,6 +21,7 @@ mlflow_data/
 
 # DVC-managed outputs (dvc adds its own .gitignore entries too)
 /data/brain-tumor
+/reports/figures/
 /models/best.pt
 /models/best.onnx
 /models/best_fp16.onnx

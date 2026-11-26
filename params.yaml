@@ -1,4 +1,4 @@
-# Hyperparameters — read by src/train.py and tracked by DVC.
+# Hyperparameters — read by src/models/train.py and tracked by DVC.
 # Change a value, run `dvc repro`, and compare the runs in MLflow.
 
 data:
@@ -8,9 +8,9 @@ data:
 
 train:
   model: yolo11n.pt      # yolo11n.pt (fast) or yolo11s.pt (more accurate)
-  epochs: 50
-  imgsz: 640
-  batch: 8
+  epochs: 3               # short CPU validation run; increase for final GPU training
+  imgsz: 320
+  batch: 16
   workers: 0             # dataloader processes (keep low on Windows)
   patience: 15           # early stopping
   seed: 42
@@ -18,7 +18,7 @@ train:
   device: ""              # "" = auto (GPU if available), "cpu", or "0"
 
 export:
-  imgsz: 640
+  imgsz: 320
   opset: 12
   simplify: true
   calibration_images: 100   # training images used to calibrate the INT8 model

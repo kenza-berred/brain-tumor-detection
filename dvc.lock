@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/data/dataset.py
       hash: md5
-      md5: 4a750d2c3f48030019c85db5557a9f6b
-      size: 3825
+      md5: 21485f04984fa5cb731a5dfd2fed15db
+      size: 3935
     params:
       params.yaml:
         data:
@@ -21,28 +21,32 @@ stages:
       size: 4567863
       nfiles: 2233
   train:
-    cmd: python src/train.py
+    cmd: python -m src.models.train
     deps:
     - path: data/brain-tumor
       hash: md5
-      md5: 492fd0388e3992d17628d94e1ff30188.dir
-      size: 4572757
-      nfiles: 2220
-    - path: src/common.py
+      md5: 24dec8dd9c0a64ddf6f6c94eeb67364c.dir
+      size: 4567863
+      nfiles: 2233
+    - path: src/models/architecture.py
       hash: md5
-      md5: 44f996649e6429a5161d471c22d94b5a
-      size: 1122
-    - path: src/train.py
+      md5: fe28f3eab5cac518ab5b4c7dc05c2828
+      size: 1392
+    - path: src/models/train.py
       hash: md5
-      md5: 9de565f7aa2597021cf0c13a9e909f01
-      size: 4286
+      md5: 3443623bceebb5e2b5361df63fa02bd6
+      size: 4786
+    - path: src/utils/common.py
+      hash: md5
+      md5: fdb327a4e199f15e746e526d8a55ec41
+      size: 1199
     params:
       params.yaml:
         train:
           model: yolo11n.pt
-          epochs: 50
-          imgsz: 640
-          batch: 8
+          epochs: 3
+          imgsz: 320
+          batch: 16
           workers: 0
           patience: 15
           seed: 42
@@ -51,43 +55,79 @@ stages:
     outs:
     - path: models/best.pt
       hash: md5
-      md5: 0ac68ffc20e1bffa3da64b2aac6eecab
-      size: 5506522
+      md5: 7fc1a55307ca16739303d281786b8234
+      size: 5462554
+    - path: reports/figures
+      hash: md5
+      md5: 3cbbfd98542986fe8fa318b8ae1ff7f9.dir
+      size: 472836
+      nfiles: 3
     - path: reports/metrics.json
       hash: md5
-      md5: ae145c939c0aed37b5c3f0e59ae42794
+      md5: 6c0ffc4cd817ec83bd0a9bd488a67ad6
       size: 172
     - path: reports/run_id.txt
       hash: md5
-      md5: c252cd8f770539ac8d697c461b6b8853
+      md5: 228e018acb8dfda8e9486403ca760b1f
       size: 32
   export:
-    cmd: python src/export.py
+    cmd: python -m src.models.evaluate
     deps:
+    - path: backend/app/inference.py
+      hash: md5
+      md5: 46a2bb9253ac079959cef17f1f9e2631
+      size: 6437
+    - path: data/brain-tumor
+      hash: md5
+      md5: 24dec8dd9c0a64ddf6f6c94eeb67364c.dir
+      size: 4567863
+      nfiles: 2233
     - path: models/best.pt
       hash: md5
-      md5: 0ac68ffc20e1bffa3da64b2aac6eecab
-      size: 5506522
-    - path: src/export.py
+      md5: 7fc1a55307ca16739303d281786b8234
+      size: 5462554
+    - path: src/data/dataset.py
       hash: md5
-      md5: ac54d7d17a92a1841c9e848845857055
-      size: 3520
+      md5: 21485f04984fa5cb731a5dfd2fed15db
+      size: 3935
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: ff69f93e48c23be80e822631f3a14949
+      size: 12413
+    - path: src/utils/metrics.py
+      hash: md5
+      md5: ad6079d59e2323b0abb39f3c33afa95f
+      size: 4238
     params:
       params.yaml:
         export:
-          imgsz: 640
+          imgsz: 320
           opset: 12
           simplify: true
+          calibration_images: 100
+          benchmark_images: 30
     outs:
     - path: models/best.onnx
       hash: md5
-      md5: b32128983cbe27dc38c01db70d07fe0b
-      size: 10664353
+      md5: cef3a7a6c6abed97db04a6927ef91bc6
+      size: 10537347
+    - path: models/best_fp16.onnx
+      hash: md5
+      md5: 03a8bb9eae1bf4d360090236b635e5c8
+      size: 5302265
+    - path: models/best_int8.onnx
+      hash: md5
+      md5: e4750a8a4a3379dc88e7355c4226560f
+      size: 3130984
     - path: models/labels.json
       hash: md5
-      md5: 57840454e1fe1c2eaa7227406cdfb169
-      size: 43
+      md5: 7e4789bf2067012c7510207ff81d2882
+      size: 20
+    - path: models/metadata.json
+      hash: md5
+      md5: dd7dab3ca82cb6523182398ad8b884a6
+      size: 688
     - path: reports/export.json
       hash: md5
-      md5: c595e9b4e2814008c118b3de33b50873
-      size: 378
+      md5: 74f59a1006477b68b633b18281e2b784
+      size: 742

@@ -2,8 +2,8 @@
 
 YOLO11 = CSP backbone (C3k2 blocks) + SPPF + C2PSA attention block, PAN neck, and an
 anchor-free decoupled detection head with 3 output scales (strides 8, 16, 32).
-Only the classification branch of the head changes size for our 2 classes
-(negative / positive); every other layer starts from the COCO pre-trained weights and
+Only the classification branch of the head changes size for our 1 class
+(tumor); every other layer starts from the COCO pre-trained weights and
 is fine-tuned end to end.
 
 Two variants are compared (params.yaml -> train.model):

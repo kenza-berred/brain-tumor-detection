@@ -74,6 +74,12 @@ dvc repro                        # prepare -> train -> export
 dvc push                         # sauvegarde données + poids sur le remote DVC
 ```
 
+**Run vérifié dans ce dépôt** : 3 époques, images 320×320, batch 16 sur CPU, avec le jeu actuel
+(994 images train / 121 validation, une classe `tumor`). C'est un run court de cohérence de la chaîne ;
+pour un résultat final, augmentez les époques et la taille d'image, puis relancez `dvc repro` sur un GPU.
+Les métriques et le rapport sont générés à partir de ce run et ne doivent pas être comparés aux anciens
+résultats 2 classes.
+
 | Étape | Commande | Sorties |
 |---|---|---|
 | `prepare` | `python -m src.data.dataset` | `data/brain-tumor/` |
@@ -83,8 +89,9 @@ dvc push                         # sauvegarde données + poids sur le remote DVC
 L'étape `export` enregistre le modèle ONNX dans le **Model Registry** (`brain-tumor-detector`) et lui donne
 l'alias `production` (stage « Production »).
 
-**Remote DVC** : `.dvc/config` pointe vers `../dvc-storage` (dossier à côté du projet). Pour Google Drive :
-`dvc remote add -d -f storage gdrive://<id-du-dossier>`.
+**Remote DVC** : le remote local `.dvc/storage` est créé par `dvc push`. Pour partager les artefacts
+entre machines, remplacez-le par un stockage partagé, par exemple `dvc remote modify storage url
+gdrive://<id-du-dossier>`.
 
 **Version du dataset** : l'archive Ultralytics a changé le 15/11/2026 (2 classes → 1 classe `tumor`,
 994 train / 121 val). Son MD5 est fixé dans `params.yaml` (`data.md5`) : si l'archive change encore,

@@ -44,8 +44,8 @@ class ModelMetadata(BaseModel):
     task: str = Field("object-detection", examples=["object-detection"])
     framework: str = Field("onnxruntime", examples=["onnxruntime"])
     input_size: int = Field(..., examples=[640])
-    classes: dict[int, str] = Field(..., examples=[{0: "negative", 1: "positive"}])
-    dataset: str | None = Field(None, examples=["Ultralytics Brain Tumor (893 train / 223 val)"])
+    classes: dict[int, str] = Field(..., examples=[{0: "tumor"}])
+    dataset: str | None = Field(None, examples=["Ultralytics Brain Tumor (994 train / 121 val)"])
     validation_metrics: dict[str, float] = Field(
         default_factory=dict,
         description="Metrics of the exported ONNX model on the validation set",

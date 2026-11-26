@@ -3,7 +3,7 @@
 Run with:  python -m src.models.train   (or `dvc repro train`)
 
 Transfer learning: we start from weights pre-trained on COCO (yolo11n.pt) and
-fine-tune all layers on our 2 classes (negative / positive).
+fine-tune all layers on the current 1-class tumor dataset.
 
 Outputs (versioned by DVC):
     models/best.pt          best checkpoint (highest fitness on val)
@@ -85,7 +85,7 @@ def main() -> None:
             seed=p["seed"],
             deterministic=True,
             device=p["device"] or None,
-            project="C:/yolo_runs",
+            project=str(ROOT / "runs"),
             name="train",
             exist_ok=True,
             plots=True,

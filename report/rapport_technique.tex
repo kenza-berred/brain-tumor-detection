@@ -129,12 +129,16 @@ Les noms de classes sont lus dans le YAML de l'archive, et l'API reconnaît \cod
 YOLO11 (\code{src/models/architecture.py}) est un détecteur à une étape, sans ancres : backbone CSP
 (blocs C3k2), SPPF et bloc d'attention C2PSA, cou PAN, et tête de détection découplée sur trois
 échelles (pas de 8, 16 et 32 pixels). Seule la branche de classification change de taille pour
-nos classes ; toutes les autres couches partent des poids COCO et sont ré-entraînées de bout en bout.
-Deux tailles sont comparées : YOLO11n (\(\approx\)2,6\,M paramètres) et YOLO11s (\(\approx\)9,4\,M).
+notre classe tumor ; toutes les autres couches partent des poids COCO et sont ré-entraînées de bout en bout.
+Le code permet aussi de configurer YOLO11s (\(\approx\)9,4\,M paramètres) pour une comparaison future ;
+le run présenté ici utilise YOLO11n (\(\approx\)2,6\,M paramètres).
 
 \subsection{Entraînement}
-Le script \code{src/models/train.py} lit \code{params.yaml} : 50 époques, images 640\(\times\)640,
-batch 8, arrêt anticipé après 15 époques sans progrès, graine 42 et mode déterministe.
+Le script \code{src/models/train.py} lit \code{params.yaml} : pour le run reproductible présenté ici,
+3 époques, images 320\(\times\)320, batch 16, graine 42 et mode déterministe. Aucun GPU n'était
+disponible sur ma machine : l'entraînement a donc été limité à 3 époques sur CPU pour valider la chaîne
+de bout en bout. Ce run court ne remplace pas un entraînement final plus long ni une comparaison
+contrôlée des architectures.
 Les augmentations par défaut d'Ultralytics (mosaïque, mixup, variations HSV, translation, échelle,
 miroir horizontal) sont actives ; \code{train.augment: false} les coupe pour l'étude d'ablation.
 Chaque époque est journalisée dans MLflow (pertes, précision, rappel, mAP), ainsi que les courbes,
@@ -148,9 +152,9 @@ la matrice de confusion et les poids.
 
 \subsection{Analyse comparative}
 Le tableau~\ref{tab:comparison} est produit par \code{python -m src.utils.compare_runs}, qui lit les
-runs terminés dans MLflow. La ligne de base est un YOLO11n entraîné 2 époques ; les variantes
-ajoutent l'entraînement complet, un modèle plus gros (YOLO11s) et l'ablation sans augmentation
-(\code{dvc exp run --temp train -S train.augment=false}).
+runs terminés dans MLflow. Les anciens runs concernaient la version précédente du jeu (deux classes) ;
+ils ne sont pas mélangés aux résultats présentés ici. Une comparaison baseline/modèle avancé sur le
+jeu actuel reste à effectuer.
 
 \begin{table}[h]
 \centering\small
@@ -161,7 +165,7 @@ Run & Modèle & Époques & Augm. & Précision & Rappel & mAP50 & mAP50-95 & Minu
 \comparisonRows
 \bottomrule
 \end{tabular}
-\caption{Ligne de base et variantes (validation, triées par mAP50-95).}
+\caption{Run actuel sur la validation, suivi dans MLflow.}
 \label{tab:comparison}
 \end{table}
 
@@ -171,12 +175,9 @@ Run & Modèle & Époques & Augm. & Précision & Rappel & mAP50 & mAP50-95 & Minu
 \caption{mAP50 et mAP50-95 de chaque run.}
 \end{figure}
 
-Sur la première version du jeu de données, l'entraînement complet apporte +4,3 points de
-mAP50-95 par rapport à la ligne de base. YOLO11s, 3,6 fois plus gros, ne fait pas mieux que YOLO11n :
-avec moins de 900 images, la capacité supplémentaire n'est pas exploitée. YOLO11n est donc retenu,
-d'autant qu'il est le plus rapide sur CPU. Le rappel (\(\approx\)0,83) est volontairement privilégié
-sur la précision : manquer une tumeur coûte plus cher qu'une fausse alerte, et le seuil de confiance
-reste réglable dans l'interface.
+Le run présenté ci-dessous est un contrôle de cohérence à courte durée, pas une comparaison scientifique
+entre architectures. Le rappel et la précision doivent être interprétés avec prudence : le jeu est petit,
+le split n'est pas fait par patient et le seuil de confiance reste réglable dans l'interface.
 
 \begin{figure}[h]
 \centering
@@ -222,10 +223,8 @@ ONNX INT8 & \inteightMapFifty & \inteightMap & \inteightRecall & \inteightMs & \
 modèle et NMS compris). Valeurs écrites par \code{dvc repro} dans \code{reports/export.json}.}
 \end{table}
 
-Lors des essais, l'INT8 était 1,6 fois plus rapide et 3,3 fois plus léger que le FP32, pour moins
-d'un point de mAP50 perdu. Le FP16 divise la taille par deux mais n'accélère pas sur CPU (le
-matériel ne calcule pas nativement en demi-précision) ; il est destiné à un GPU. Le FP32 reste servi
-par défaut ; l'INT8 peut être servi en changeant \code{MODEL_PATH}.
+Les résultats de ce run court sont reportés dans le tableau ci-dessus. Le FP32 reste servi par défaut ;
+le choix FP16 ou INT8 en production doit s'appuyer sur une validation plus longue et sur le matériel cible.
 
 %-----------------------------------------------------------------------------
 \section{Cycle MLOps}
@@ -246,17 +245,9 @@ Chaque entraînement crée un run : hyperparamètres, nombre de paramètres du r
 enregistre le modèle ONNX FP32 dans le registry \code{brain-tumor-detector}. La nouvelle version reçoit
 l'alias \code{production} et le stage « Production » ; les précédentes passent en « Archived ».
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=\linewidth]{figures/mlflow_runs.png}
-\caption{Runs de l'expérience \code{brain-tumor-detection} dans MLflow.}
-\end{figure}
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.8\linewidth]{figures/mlflow_registry.png}
-\caption{Model Registry : la version servie porte l'alias \code{production}.}
-\end{figure}
+Le run utilisé dans ce rapport est tracé dans MLflow avec ses paramètres, métriques par époque,
+graphiques et poids. L'export a enregistré le modèle \code{brain-tumor-detector} v1 avec l'alias
+\code{production} dans la base suivie par Docker Compose.
 
 \subsection{Conteneurs et CI/CD}
 \code{docker compose up --build} démarre MLflow (5000), l'API (8000) et le frontend (3000). Les deux
